@@ -1,0 +1,14 @@
+{
+  "name": "claude-voice-bridge",
+  "owner": {
+    "name": "Claude Voice Bridge contributors"
+  },
+  "description": "Skills for Claude Voice Bridge.",
+  "plugins": [
+    {
+      "name": "alex",
+      "source": "./plugin/alex",
+      "description": "Alex: drives your Claude Code terminals on your server through the Claude Voice Bridge connector."
+    }
+  ]
+}
