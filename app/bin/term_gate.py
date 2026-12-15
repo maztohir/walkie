@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The terminal gate: the only program the bridge server may run as the workspace user, over SSH.
+"""The terminal gate: the only program the Walkie server may run as the workspace user, over SSH.
 
 install.sh pins the server's SSH key to this file in the workspace user's ~/.ssh/authorized_keys with
 `restrict,command="/usr/bin/python3 .../term_gate.py --roots Projects"`, so the key cannot open a
@@ -12,11 +12,11 @@ terminal is also placed in the Herdr desktop app's layout (one space per workspa
 watch and take over the same terminals from the app or with `hc attach <name>`.
 
 Settings (command line first, then environment):
-  --roots a,b   BRIDGE_ROOTS   folders under the home folder that terminals may open in (default Projects)
-  BRIDGE_TERM_HOME  the home folder (default: the user's home)
-  BRIDGE_HC         the hc binary (default ~/.local/bin/hc, else hc on PATH)
-  BRIDGE_SHELL      the shell that starts claude (default: the user's login shell)
-  BRIDGE_PAUSE      multiplier for the short waits for the terminal (tests set 0)
+  --roots a,b   WALKIE_ROOTS   folders under the home folder that terminals may open in (default Projects)
+  WALKIE_TERM_HOME  the home folder (default: the user's home)
+  WALKIE_HC         the hc binary (default ~/.local/bin/hc, else hc on PATH)
+  WALKIE_SHELL      the shell that starts claude (default: the user's login shell)
+  WALKIE_PAUSE      multiplier for the short waits for the terminal (tests set 0)
 
 Python standard library only. No third-party code runs here.
 """
@@ -45,16 +45,16 @@ def _user_home() -> Path:
         return Path.home()
 
 
-HOME = Path(os.environ.get("BRIDGE_TERM_HOME") or _user_home())
+HOME = Path(os.environ.get("WALKIE_TERM_HOME") or _user_home())
 _local_hc = HOME / ".local/bin/hc"
-HC = os.environ.get("BRIDGE_HC") or (str(_local_hc) if _local_hc.exists() else shutil.which("hc") or str(_local_hc))
-ROOTS = tuple(r.strip().strip("/") for r in (_arg("--roots") or os.environ.get("BRIDGE_ROOTS") or "Projects")
+HC = os.environ.get("WALKIE_HC") or (str(_local_hc) if _local_hc.exists() else shutil.which("hc") or str(_local_hc))
+ROOTS = tuple(r.strip().strip("/") for r in (_arg("--roots") or os.environ.get("WALKIE_ROOTS") or "Projects")
               .split(",") if r.strip().strip("/"))
 LAYOUT_DOC = "herdr-app"             # the desktop app's spaces and tabs, kept in herdr-core
 CONFIG_DIRS = (".claude",)
-STATE = HOME / ".local/state/claude-voice-bridge"
+STATE = HOME / ".local/state/walkie"
 LOG = STATE / "gate.log"
-SESSION_LABEL = "bridge.session"
+SESSION_LABEL = "walkie.session"
 
 NAME_OK = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 SESSION_OK = re.compile(r"^[0-9a-f-]{8,64}$")
@@ -64,7 +64,7 @@ KEYS_OK = {"enter", "esc", "escape", "tab", "shift+tab", "backspace", "space", "
 MAX_TEXT = 8000
 MAX_WAIT = 55          # seconds; a tool call from a chat must come back before its own timeout
 DEFAULT_WAIT = 40
-PAUSE = float(os.environ.get("BRIDGE_PAUSE") or 1)
+PAUSE = float(os.environ.get("WALKIE_PAUSE") or 1)
 
 
 class GateError(Exception):
@@ -76,8 +76,8 @@ def pause(seconds: float) -> None:
 
 
 def login_shell() -> str:
-    if os.environ.get("BRIDGE_SHELL"):
-        return os.environ["BRIDGE_SHELL"]
+    if os.environ.get("WALKIE_SHELL"):
+        return os.environ["WALKIE_SHELL"]
     try:
         shell = pwd.getpwuid(os.getuid()).pw_shell
     except KeyError:
@@ -581,7 +581,7 @@ def op_close(args: dict) -> dict:
 # A plain shell for quick checks, as the workspace user, inside a root. It is not checked by Claude
 # Code's permission system, so it refuses the clearly dangerous commands below. Everything is logged.
 # This is a guard rail against mistakes, not a sandbox: treat vps_shell as full access for that user.
-SHELL_OFF = HOME / ".config/claude-voice-bridge/shell-off"     # touch this file to turn the shell off
+SHELL_OFF = HOME / ".config/walkie/shell-off"     # touch this file to turn the shell off
 SHELL_TIMEOUT = 60
 SHELL_MAX_OUT = 12000
 SHELL_MAX_CMD = 4000

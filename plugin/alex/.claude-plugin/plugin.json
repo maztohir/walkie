@@ -1,6 +1,6 @@
 {
   "name": "alex",
   "version": "0.1.0",
-  "description": "Alex, a voice assistant that works your real Claude Code terminals on your server through the Claude Voice Bridge connector (claude_code_ tools).",
-  "author": {"name": "Claude Voice Bridge contributors"}
+  "description": "Alex, a voice assistant that works your real Claude Code terminals on your server through the Walkie connector (claude_code_ tools).",
+  "author": {"name": "Walkie contributors"}
 }

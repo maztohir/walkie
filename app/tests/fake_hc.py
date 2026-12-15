@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 STATE = Path(os.environ["FAKE_HC_STATE"])
-HOME = Path(os.environ["BRIDGE_TERM_HOME"])
+HOME = Path(os.environ["WALKIE_TERM_HOME"])
 TRUST = "Quick safety check\n❯ 1. Yes, I trust this folder\n  2. No, exit"
 
 
@@ -55,7 +55,7 @@ def public(t: dict) -> dict:
 def transcript(t: dict) -> Path:
     folder = HOME / ".claude" / "projects" / t["cwd"].replace("/", "-")
     folder.mkdir(parents=True, exist_ok=True)
-    return folder / f"{t['labels'].get('bridge.session', 'none')}.jsonl"
+    return folder / f"{t['labels'].get('walkie.session', 'none')}.jsonl"
 
 
 def append(t: dict, *entries: dict) -> None:

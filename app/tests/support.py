@@ -22,7 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 # On an installed server the real password may be in the environment. The tests use their own.
-os.environ.pop("BRIDGE_PASSWORD", None)
+os.environ.pop("WALKIE_PASSWORD", None)
 import server as api  # noqa: E402
 
 PASSWORD = "test-password-not-real-0123456789"

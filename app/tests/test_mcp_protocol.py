@@ -15,7 +15,7 @@ class HandshakeTests(ServerCase):
         reply = self.rpc("initialize", {"protocolVersion": "2025-06-18"})["result"]
         self.assertEqual(reply["protocolVersion"], "2025-06-18")
         self.assertIn("tools", reply["capabilities"])
-        self.assertEqual(reply["serverInfo"]["name"], "claude-voice-bridge")
+        self.assertEqual(reply["serverInfo"]["name"], "walkie")
         self.assertIn("claude_code_overview", reply["instructions"])
 
     def test_ping(self):
@@ -127,7 +127,7 @@ class DispatchTests(ServerCase):
         self.assertNotIn(PASSWORD, text)
 
     def test_no_ssh_target_gives_a_clear_error(self):
-        with mock.patch.object(api.tools_term, "TARGET", ""), mock.patch.dict("os.environ", {"BRIDGE_GATE_COMMAND": ""}):
+        with mock.patch.object(api.tools_term, "TARGET", ""), mock.patch.dict("os.environ", {"WALKIE_GATE_COMMAND": ""}):
             result = self.call_full("claude_code_overview")
         self.assertTrue(result["isError"])
         self.assertIn("install.sh", result["content"][0]["text"])

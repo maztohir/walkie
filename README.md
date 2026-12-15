@@ -1,8 +1,10 @@
-# Claude Voice Bridge
+# Walkie
+
+**Walkie — voice mode for Claude Code on your VPS.**
 
 Talk to Claude on your phone, and have it drive the real Claude Code sessions running on your server.
 
-Claude Code has no voice mode. The Claude app does. Claude Voice Bridge is a small MCP server that you
+Claude Code has no voice mode. The Claude app does. Walkie is a small MCP server that you
 install on your own VPS. You add it to claude.ai as a custom connector, and then Claude (on the web, the
 desktop app, or in voice mode on your phone) can open Claude Code in one of your projects, type a
 prompt, wait for the answer, read it back to you, and ask you before it approves anything.
@@ -11,7 +13,7 @@ prompt, wait for the answer, read it back to you, and ask you before it approves
  you, talking          claude.ai / Claude app          your VPS
  ───────────   ──▶   ─────────────────────────  ──▶  ─────────────────────────────────────────────
                       custom connector (OAuth)        Caddy (HTTPS)
-                                                        └─ bridge server (user claude-bridge)
+                                                        └─ Walkie server (user walkie)
                                                              └─ SSH, may only run the gate
                                                                   └─ herdr-core terminals (you)
                                                                        └─ claude, in ~/Projects/...
@@ -35,16 +37,16 @@ going where the voice chat left off.
 Run this on the VPS, with your own user and domain:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YOUR_GITHUB_USER/claude-voice-bridge/main/install.sh \
-  | sudo bash -s -- --user alice --domain bridge.example.com
+curl -fsSL https://raw.githubusercontent.com/maztohir/walkie/main/install.sh \
+  | sudo bash -s -- --user alice --domain walkie.example.com
 ```
 
 Or from a clone:
 
 ```sh
-git clone https://github.com/YOUR_GITHUB_USER/claude-voice-bridge.git
-cd claude-voice-bridge
-sudo ./install.sh --user alice --domain bridge.example.com
+git clone https://github.com/maztohir/walkie.git
+cd walkie
+sudo ./install.sh --user alice --domain walkie.example.com
 ```
 
 The installer sets up herdr-core and Claude Code for `alice`, installs the server as a systemd service,
@@ -72,8 +74,8 @@ Finish the login, then type `/exit`. Put your projects in `~alice/Projects/`, on
 
 1. Open [claude.ai](https://claude.ai) and go to **Settings → Connectors**.
 2. Click **Add custom connector**.
-3. Give it a name, for example `Claude Voice Bridge`, and paste the connector URL from the installer,
-   for example `https://bridge.example.com/mcp`. Leave the advanced OAuth fields empty.
+3. Give it a name, for example `Walkie`, and paste the connector URL from the installer,
+   for example `https://walkie.example.com/mcp`. Leave the advanced OAuth fields empty.
 4. Click **Add**, then **Connect**. A login page from your server opens. Enter the password and click
    **Allow**.
 
@@ -88,7 +90,7 @@ Connectors you add on the web are available in the Claude mobile app with the sa
 nothing more to set up.
 
 1. Open the Claude app and start a new chat.
-2. Check that **Claude Voice Bridge** is on in the chat's tools menu.
+2. Check that **Walkie** is on in the chat's tools menu.
 3. Tap the voice button and talk. For example:
    - *"Where were we on my-app?"* (Claude finds your recent session and offers to resume it.)
    - *"Open my-app and ask Claude Code why the login test fails."*
@@ -143,7 +145,7 @@ If you use the Herdr desktop app, each workspace also gets its own space with a 
 
 ## Security
 
-Read this before you install. The bridge gives whoever has the password a way to run Claude Code and
+Read this before you install. Walkie gives whoever has the password a way to run Claude Code and
 shell commands as your user on your server.
 
 - **The password is the key.** The installer makes a random one. Anyone who knows it can connect. Keep
@@ -151,13 +153,13 @@ shell commands as your user on your server.
 - **OAuth tokens** are stored hashed, expire after an hour (refresh tokens after 30 days), and are only
   given to redirect addresses on `claude.ai` and `claude.com` (plus `localhost`, for the MCP inspector).
   Five wrong passwords lock the login page for 10 minutes.
-- **The server runs as its own system user**, `claude-bridge`, with systemd hardening. It reaches your
+- **The server runs as its own system user**, `walkie`, with systemd hardening. It reaches your
   user over SSH with a key that is pinned to one program, the gate (`app/bin/term_gate.py`), with
   `restrict,command=…` in `authorized_keys`. The key can't open a shell, a tunnel or a pty.
 - **The gate** only opens folders inside your roots (default `~/Projects`), only accepts plain terminal
   names and session ids, only presses keys from a fixed list, and logs every request to
-  `~/.local/state/claude-voice-bridge/gate.log`.
-- **Claude Code's own permission prompts still apply.** The bridge never answers them by itself, and
+  `~/.local/state/walkie/gate.log`.
+- **Claude Code's own permission prompts still apply.** Walkie never answers them by itself, and
   the instructions tell Claude to ask you first. Your Claude Code settings (permission mode, allowed
   tools) decide what runs without a question, so keep them as strict as you like.
 - **`vps_shell` is real shell access as your user.** It refuses some obviously dangerous commands
@@ -165,7 +167,7 @@ shell commands as your user on your server.
   against mistakes, not a sandbox. To turn it off:
 
   ```sh
-  sudo -iu alice sh -c 'mkdir -p ~/.config/claude-voice-bridge && touch ~/.config/claude-voice-bridge/shell-off'
+  sudo -iu alice sh -c 'mkdir -p ~/.config/walkie && touch ~/.config/walkie/shell-off'
   ```
 
 - **Tool output is filtered** for common token shapes (GitHub, GitLab, Slack, AWS, `sk-…` keys, private
@@ -175,12 +177,12 @@ shell commands as your user on your server.
 Change the password:
 
 ```sh
-sudo sh -c 'python3 -c "import secrets; print(secrets.token_urlsafe(18))" > /var/lib/claude-voice-bridge/password'
-sudo cat /var/lib/claude-voice-bridge/password
+sudo sh -c 'python3 -c "import secrets; print(secrets.token_urlsafe(18))" > /var/lib/walkie/password'
+sudo cat /var/lib/walkie/password
 ```
 
 The new password works at once. Already connected apps keep their tokens until they expire; to log
-everyone out right away, also run `sudo rm /var/lib/claude-voice-bridge/oauth.json`.
+everyone out right away, also run `sudo rm /var/lib/walkie/oauth.json`.
 
 ## Update and uninstall
 
@@ -197,7 +199,7 @@ sudo ./uninstall.sh            # add --purge to also delete the password and log
 - **The installer says HTTPS does not answer.** Check that your domain's A record points at the server
   and that ports 80 and 443 are open in your cloud firewall. Then `journalctl -u caddy -n 50`.
 - **claude.ai says it can't connect.** Open `https://your-domain/` in a browser; you should see a short
-  JSON message. If not, check `journalctl -u claude-voice-bridge -n 50`.
+  JSON message. If not, check `journalctl -u walkie -n 50`.
 - **"cannot reach the terminal host" or "the terminal host gave no answer".** The SSH link is broken.
   Run the installer again; it checks the link and tells you what's wrong. An `AllowUsers` line in
   `/etc/ssh/sshd_config` that leaves out your user is a common cause.
@@ -219,7 +221,7 @@ no server. To smoke-test an installed server from anywhere:
 
 ```sh
 cd app
-BRIDGE_LIVE_URL=https://bridge.example.com BRIDGE_LIVE_PASSWORD='…' \
+WALKIE_LIVE_URL=https://walkie.example.com WALKIE_LIVE_PASSWORD='…' \
   python3 -m unittest discover -s tests -p test_live.py -v
 ```
 

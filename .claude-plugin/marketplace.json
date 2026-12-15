@@ -1,14 +1,14 @@
 {
-  "name": "claude-voice-bridge",
+  "name": "walkie",
   "owner": {
-    "name": "Claude Voice Bridge contributors"
+    "name": "Walkie contributors"
   },
-  "description": "Skills for Claude Voice Bridge.",
+  "description": "Skills for Walkie.",
   "plugins": [
     {
       "name": "alex",
       "source": "./plugin/alex",
-      "description": "Alex: drives your Claude Code terminals on your server through the Claude Voice Bridge connector."
+      "description": "Alex: drives your Claude Code terminals on your server through the Walkie connector."
     }
   ]
 }

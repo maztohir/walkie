@@ -10,28 +10,28 @@ Made for claude.ai voice mode acting as a project manager: look at what's open, 
 session in a project, type a prompt, wait for Claude to finish, read the answer, answer its
 permission questions. install.sh sets up the SSH link.
 
-BRIDGE_TERM_TARGET       user@host for SSH (install.sh: <workspace user>@localhost)
-BRIDGE_TERM_KEY          the private key the server uses
-BRIDGE_TERM_KNOWN_HOSTS  the pinned host key
-BRIDGE_GATE_COMMAND      replaces the whole SSH call with a local command that reads stdin (tests)
+WALKIE_TERM_TARGET       user@host for SSH (install.sh: <workspace user>@localhost)
+WALKIE_TERM_KEY          the private key the server uses
+WALKIE_TERM_KNOWN_HOSTS  the pinned host key
+WALKIE_GATE_COMMAND      replaces the whole SSH call with a local command that reads stdin (tests)
 """
 import json
 import os
 import shlex
 import subprocess
 
-TARGET = os.environ.get("BRIDGE_TERM_TARGET", "")
-KEY = os.environ.get("BRIDGE_TERM_KEY", "/var/lib/claude-voice-bridge/ssh/gate_ed25519")
-KNOWN_HOSTS = os.environ.get("BRIDGE_TERM_KNOWN_HOSTS", "/var/lib/claude-voice-bridge/ssh/known_hosts")
+TARGET = os.environ.get("WALKIE_TERM_TARGET", "")
+KEY = os.environ.get("WALKIE_TERM_KEY", "/var/lib/walkie/ssh/gate_ed25519")
+KNOWN_HOSTS = os.environ.get("WALKIE_TERM_KNOWN_HOSTS", "/var/lib/walkie/ssh/known_hosts")
 MAX_WAIT = 55
 
 
 def _argv() -> list[str]:
-    command = os.environ.get("BRIDGE_GATE_COMMAND", "")
+    command = os.environ.get("WALKIE_GATE_COMMAND", "")
     if command:
         return shlex.split(command)
     if not TARGET:
-        raise RuntimeError("BRIDGE_TERM_TARGET is not set; run install.sh")
+        raise RuntimeError("WALKIE_TERM_TARGET is not set; run install.sh")
     return ["ssh", "-i", KEY, "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes",
             "-o", f"UserKnownHostsFile={KNOWN_HOSTS}", "-o", "StrictHostKeyChecking=yes",
             "-o", "ConnectTimeout=10", TARGET]

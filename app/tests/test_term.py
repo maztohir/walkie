@@ -1,6 +1,6 @@
 """The claude_code_ tools end to end through the MCP server: tools_term -> bin/term_gate.py -> herdr-core.
 
-hc is replaced by tests/fake_hc.py, and SSH by a direct run of the gate (BRIDGE_GATE_COMMAND), so
+hc is replaced by tests/fake_hc.py, and SSH by a direct run of the gate (WALKIE_GATE_COMMAND), so
 these tests run anywhere without a terminal host.
 """
 import json
@@ -33,12 +33,12 @@ class TermCase(ServerCase):
         (self.home / NOTES).mkdir(parents=True)
         (self.home / "secret-stuff").mkdir()
         self.state = self.home / "fake-hc.json"
-        self.env = {"BRIDGE_GATE_COMMAND": f"{shlex.quote(sys.executable)} {shlex.quote(str(GATE))} "
+        self.env = {"WALKIE_GATE_COMMAND": f"{shlex.quote(sys.executable)} {shlex.quote(str(GATE))} "
                                            f"--roots {self.ROOTS}",
-                    "BRIDGE_TERM_HOME": str(self.home),
-                    "BRIDGE_HC": str(FAKE),
-                    "BRIDGE_PAUSE": "0",
-                    "BRIDGE_SHELL": "/bin/bash",
+                    "WALKIE_TERM_HOME": str(self.home),
+                    "WALKIE_HC": str(FAKE),
+                    "WALKIE_PAUSE": "0",
+                    "WALKIE_SHELL": "/bin/bash",
                     "FAKE_HC_STATE": str(self.state)}
         self.saved_env = {k: os.environ.get(k) for k in self.env}
         os.environ.update(self.env)
@@ -137,11 +137,11 @@ class RootsTests(TermCase):
         self.assertEqual(self.term("claude_code_overview")["workspaces"], ["Projects/my-app", "Projects/shop"])
 
     def test_roots_come_from_the_environment_when_not_on_the_command_line(self):
-        os.environ["BRIDGE_ROOTS"] = "Notes"
+        os.environ["WALKIE_ROOTS"] = "Notes"
         try:
             out = self.run_gate({"op": "overview"})
         finally:
-            del os.environ["BRIDGE_ROOTS"]
+            del os.environ["WALKIE_ROOTS"]
         self.assertEqual(out["workspaces"], ["Notes/ideas"])
 
 
@@ -289,7 +289,7 @@ class ShellTests(TermCase):
         self.assertFalse((self.home / NOTES / "old.txt").exists())
 
     def test_the_off_switch(self):
-        off = self.home / ".config/claude-voice-bridge/shell-off"
+        off = self.home / ".config/walkie/shell-off"
         off.parent.mkdir(parents=True)
         off.touch()
         self.assertIn("turned off", self.term("vps_shell", command="ls")["error"])
@@ -305,7 +305,7 @@ class ShellTests(TermCase):
 
 class GateTests(TermCase):
     def test_an_unreachable_host_gives_an_error_not_a_crash(self):
-        os.environ["BRIDGE_GATE_COMMAND"] = "false"
+        os.environ["WALKIE_GATE_COMMAND"] = "false"
         self.assertIn("error", self.term("claude_code_overview"))
 
     def test_the_gate_refuses_unknown_ops_and_bad_input(self):
@@ -316,7 +316,7 @@ class GateTests(TermCase):
 
     def test_the_gate_logs_each_request(self):
         self.open_idle()
-        log = (self.home / ".local/state/claude-voice-bridge/gate.log").read_text().splitlines()
+        log = (self.home / ".local/state/walkie/gate.log").read_text().splitlines()
         self.assertEqual(json.loads(log[-1])["op"], "open")
 
     def test_the_check_op_reports_what_the_installer_needs(self):

@@ -1,4 +1,4 @@
-# Claude Voice Bridge
+# Walkie
 
 An MCP server that lets claude.ai (web, mobile voice mode) drive real Claude Code terminals on a VPS.
 Start with README.md.

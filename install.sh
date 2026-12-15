@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Claude Voice Bridge installer, for Ubuntu and Debian servers. Safe to run again (that is also how you update).
+# Walkie installer, for Ubuntu and Debian servers. Safe to run again (that is also how you update).
 #
-#   curl -fsSL https://raw.githubusercontent.com/YOUR_GITHUB_USER/claude-voice-bridge/main/install.sh \
-#     | sudo bash -s -- --user alice --domain bridge.example.com
+#   curl -fsSL https://raw.githubusercontent.com/maztohir/walkie/main/install.sh \
+#     | sudo bash -s -- --user alice --domain walkie.example.com
 #
 # Options:
 #   --user NAME       the Linux user who owns your projects and runs Claude Code (default: the user who ran sudo)
@@ -15,18 +15,18 @@
 #   --no-claude       don't install Claude Code for the user if it is missing
 #
 # What it does: installs herdr-core (the terminals) and Claude Code for the user, copies the server to
-# /opt/claude-voice-bridge, runs it as the system user claude-bridge under systemd, links the two with an
+# /opt/walkie, runs it as the system user walkie under systemd, links the two with an
 # SSH key that may only run the terminal gate, and puts Caddy (automatic HTTPS) in front.
 set -euo pipefail
 
-REPO_URL="${BRIDGE_REPO_URL:-https://github.com/YOUR_GITHUB_USER/claude-voice-bridge.git}"
-PREFIX=/opt/claude-voice-bridge
-DATA=/var/lib/claude-voice-bridge
-ETC=/etc/claude-voice-bridge
-SVC_USER=claude-bridge
-UNIT=/etc/systemd/system/claude-voice-bridge.service
-CADDY_SITE=/etc/caddy/conf.d/claude-voice-bridge.caddy
-KEY_COMMENT=claude-voice-bridge
+REPO_URL="${WALKIE_REPO_URL:-https://github.com/maztohir/walkie.git}"
+PREFIX=/opt/walkie
+DATA=/var/lib/walkie
+ETC=/etc/walkie
+SVC_USER=walkie
+UNIT=/etc/systemd/system/walkie.service
+CADDY_SITE=/etc/caddy/conf.d/walkie.caddy
+KEY_COMMENT=walkie
 
 WS_USER="${SUDO_USER:-}"
 DOMAIN=""
@@ -70,7 +70,7 @@ if [ "$USE_CADDY" = 0 ]; then
 fi
 if [ -n "$DOMAIN" ]; then
   [[ "$DOMAIN" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$ ]] \
-    || die "--domain must be a host name like bridge.example.com"
+    || die "--domain must be a host name like walkie.example.com"
 fi
 as_user() { sudo -u "$WS_USER" -H "$@"; }
 
@@ -82,13 +82,13 @@ apt-get install -y -qq python3 openssh-server openssh-client curl git ca-certifi
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' || die "Python 3.10 or newer is needed"
 PYTHON="$(command -v python3)"
 systemctl enable --now ssh >/dev/null 2>&1 || systemctl enable --now sshd >/dev/null 2>&1 \
-  || warn "could not start the SSH server; the bridge reaches the terminals through it"
+  || warn "could not start the SSH server; Walkie reaches the terminals through it"
 [ -f /etc/ssh/ssh_host_ed25519_key.pub ] || ssh-keygen -A >/dev/null
 
 # --- the source --------------------------------------------------------------------------------
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
 if [ -z "$SRC" ] || [ ! -f "$SRC/app/server.py" ]; then
-  say "Downloading Claude Voice Bridge"
+  say "Downloading Walkie"
   SRC="$(mktemp -d)"
   trap 'rm -rf "$SRC"' EXIT
   git clone -q --depth 1 "$REPO_URL" "$SRC"
@@ -108,7 +108,7 @@ if [ -z "$(claude_path)" ]; then
   if [ "$INSTALL_CLAUDE" = 1 ]; then
     as_user bash -c 'curl -fsSL https://claude.ai/install.sh | bash'
   else
-    warn "Claude Code is not installed for $WS_USER; install it before you use the bridge"
+    warn "Claude Code is not installed for $WS_USER; install it before you use Walkie"
   fi
 fi
 IFS=',' read -r -a ROOT_LIST <<< "$ROOTS"
@@ -166,35 +166,35 @@ if [ "$USE_CADDY" = 1 ]; then
     IP="$(curl -4 -fsS --max-time 10 https://api.ipify.org || true)"
     [[ "$IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "could not find this server's public IP; pass --domain"
     DOMAIN="${IP//./-}.sslip.io"
-    echo "No --domain given, so the bridge uses $DOMAIN (sslip.io points it at $IP)."
+    echo "No --domain given, so Walkie uses $DOMAIN (sslip.io points it at $IP)."
   fi
   PUBLIC_URL="https://$DOMAIN"
 fi
 
 say "Starting the service"
 install -d -m 755 "$ETC"
-cat > "$ETC/bridge.env" <<EOF
+cat > "$ETC/walkie.env" <<EOF
 # Written by install.sh. Run install.sh again to change these.
-BRIDGE_PUBLIC_URL=$PUBLIC_URL
-BRIDGE_HOST=127.0.0.1
-BRIDGE_PORT=$PORT
-BRIDGE_DATA=$DATA
-BRIDGE_TERM_TARGET=$WS_USER@localhost
-BRIDGE_TERM_KEY=$KEY
-BRIDGE_TERM_KNOWN_HOSTS=$DATA/ssh/known_hosts
+WALKIE_PUBLIC_URL=$PUBLIC_URL
+WALKIE_HOST=127.0.0.1
+WALKIE_PORT=$PORT
+WALKIE_DATA=$DATA
+WALKIE_TERM_TARGET=$WS_USER@localhost
+WALKIE_TERM_KEY=$KEY
+WALKIE_TERM_KNOWN_HOSTS=$DATA/ssh/known_hosts
 EOF
-chmod 644 "$ETC/bridge.env"
+chmod 644 "$ETC/walkie.env"
 
 cat > "$UNIT" <<EOF
 [Unit]
-Description=Claude Voice Bridge (MCP server for Claude Code terminals)
+Description=Walkie - voice mode for Claude Code
 After=network-online.target ssh.service
 Wants=network-online.target
 
 [Service]
 User=$SVC_USER
 Group=$SVC_USER
-EnvironmentFile=$ETC/bridge.env
+EnvironmentFile=$ETC/walkie.env
 ExecStart=$PYTHON $PREFIX/app/server.py
 Restart=on-failure
 RestartSec=3
@@ -209,8 +209,8 @@ ReadWritePaths=$DATA
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
-systemctl enable claude-voice-bridge >/dev/null 2>&1
-systemctl restart claude-voice-bridge
+systemctl enable walkie >/dev/null 2>&1
+systemctl restart walkie
 
 if [ "$USE_CADDY" = 1 ]; then
   say "Setting up Caddy for https://$DOMAIN"
@@ -224,7 +224,7 @@ if [ "$USE_CADDY" = 1 ]; then
   fi
   mkdir -p /etc/caddy/conf.d
   cat > "$CADDY_SITE" <<EOF
-# Claude Voice Bridge, written by install.sh
+# Walkie, written by install.sh
 $DOMAIN {
 	reverse_proxy 127.0.0.1:$PORT
 }
@@ -251,7 +251,7 @@ done
 if curl -fsS -o /dev/null "http://127.0.0.1:$PORT/"; then
   echo "  server:   running on 127.0.0.1:$PORT"
 else
-  ok=0; warn "the server does not answer; see: journalctl -u claude-voice-bridge -n 50"
+  ok=0; warn "the server does not answer; see: journalctl -u walkie -n 50"
 fi
 
 CHECK="$(echo '{"op":"check"}' | sudo -u "$SVC_USER" ssh -i "$KEY" -o BatchMode=yes -o IdentitiesOnly=yes \
@@ -287,7 +287,7 @@ fi
 PW="$(cat "$DATA/password")"
 cat <<EOF
 
-$( [ "$ok" = 1 ] && echo "Done. Claude Voice Bridge is running." || echo "Installed, with the warnings above." )
+$( [ "$ok" = 1 ] && echo "Done. Walkie is running." || echo "Installed, with the warnings above." )
 
   Connector URL:  $PUBLIC_URL/mcp
   Password:       $PW $( [ "$NEW_PASSWORD" = 1 ] && echo "(new)" || echo "(unchanged)" )
@@ -301,5 +301,5 @@ Next steps:
   3. Put your projects in ~$WS_USER/${ROOT_LIST[0]}/ (one folder each).
 
 Show the password again:  sudo cat $DATA/password
-Logs:                     journalctl -u claude-voice-bridge -f
+Logs:                     journalctl -u walkie -f
 EOF

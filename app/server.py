@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Claude Voice Bridge: an MCP server that lets claude.ai (web, desktop and mobile voice mode) drive
+"""Walkie — voice mode for Claude Code on your VPS.
+
+An MCP server that lets claude.ai (web, desktop and mobile voice mode) drive
 real Claude Code terminals on this machine.
 
 One endpoint, POST /mcp, speaks the Model Context Protocol (Streamable HTTP, JSON replies). Login is
@@ -27,14 +29,14 @@ from settings import DATA, HOST, PORT, PUBLIC_URL, REDIRECT_HOSTS, SECRET_NAMES,
 VERSION = "0.1.0"
 SCOPE = "claude-code"
 
-# The login password: BRIDGE_PASSWORD, or else the one line in this file (read on every request).
+# The login password: WALKIE_PASSWORD, or else the one line in this file (read on every request).
 TOKEN_FILE = DATA / "password"
 MAX_BODY = 16_000
 
 
 def password() -> str:
     try:
-        return secret("BRIDGE_PASSWORD") or TOKEN_FILE.read_text().strip()
+        return secret("WALKIE_PASSWORD") or TOKEN_FILE.read_text().strip()
     except OSError:
         return ""
 
@@ -101,7 +103,7 @@ def mcp_handle(msg: dict):
     if method == "initialize":
         return ok({"protocolVersion": (msg.get("params") or {}).get("protocolVersion", "2025-03-26"),
                    "capabilities": {"tools": {}},
-                   "serverInfo": {"name": "claude-voice-bridge", "version": VERSION},
+                   "serverInfo": {"name": "walkie", "version": VERSION},
                    "instructions": INSTRUCTIONS})
     if method == "ping":
         return ok({})
@@ -134,13 +136,13 @@ login_fails: list[float] = []
 
 LOGIN_HTML = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark"><title>Claude Voice Bridge login</title>
+<meta name="color-scheme" content="light dark"><title>Walkie login</title>
 <style>body{font:16px system-ui,sans-serif;max-width:26rem;margin:12vh auto;padding:0 16px}
 input,button{font:inherit;padding:.6rem;width:100%;box-sizing:border-box;margin-top:.6rem}
 .err{color:#c0392b}</style>
-<h1>Claude Voice Bridge</h1>
+<h1>Walkie</h1>
 <p>%%WHO%% wants to open, prompt and read the Claude Code terminals on this server, and run shell
-commands there. Enter the bridge password to allow it.</p>
+commands there. Enter the Walkie password to allow it.</p>
 <p class="err">%%ERR%%</p>
 <form method="post" action="/authorize">%%HIDDEN%%
 <input type="password" name="password" placeholder="Password" autofocus required>
@@ -349,7 +351,7 @@ def oauth_route(method: str, path: str, query: str, raw: bytes, auth: str):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "claude-voice-bridge"
+    server_version = "walkie"
 
     def _send_raw(self, code: int, ctype: str, body: bytes, headers: dict | None = None) -> None:
         self.send_response(code)
@@ -384,7 +386,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/robots.txt":
             self._send_raw(200, "text/plain; charset=utf-8", b"User-agent: *\nDisallow: /\n")
         elif path == "/":
-            self._send(200, {"name": "Claude Voice Bridge", "version": VERSION, "mcp": PUBLIC_URL + "/mcp"})
+            self._send(200, {"name": "Walkie", "version": VERSION, "mcp": PUBLIC_URL + "/mcp"})
         else:
             self._send(404, {"error": "no such endpoint", "try": "the MCP at /mcp"})
 
@@ -435,8 +437,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     if not password():
-        print(f"warning: no password set (BRIDGE_PASSWORD or {TOKEN_FILE}); nobody can log in", flush=True)
-    print(f"Claude Voice Bridge {VERSION} on {HOST}:{PORT}, public address {PUBLIC_URL}", flush=True)
+        print(f"warning: no password set (WALKIE_PASSWORD or {TOKEN_FILE}); nobody can log in", flush=True)
+    print(f"Walkie {VERSION} on {HOST}:{PORT}, public address {PUBLIC_URL}", flush=True)
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
 
 

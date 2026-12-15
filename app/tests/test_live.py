@@ -2,8 +2,8 @@
 
 Skipped unless you say where to look:
 
-    BRIDGE_LIVE_URL=https://bridge.example.com \\
-    BRIDGE_LIVE_PASSWORD='the password' \\
+    WALKIE_LIVE_URL=https://walkie.example.com \\
+    WALKIE_LIVE_PASSWORD='the password' \\
     python3 -m unittest discover -s tests -p test_live.py -v
 
 It only reads. It never opens or types into a terminal. It leaves one OAuth app named "live-test"
@@ -24,8 +24,8 @@ import urllib.request
 import support  # noqa: F401  (puts app/ on sys.path)
 from support import CLAUDE_REDIRECT, EXPECTED_TOOLS
 
-BASE = os.environ.get("BRIDGE_LIVE_URL", "").rstrip("/")
-LIVE_PASSWORD = os.environ.get("BRIDGE_LIVE_PASSWORD", "")
+BASE = os.environ.get("WALKIE_LIVE_URL", "").rstrip("/")
+LIVE_PASSWORD = os.environ.get("WALKIE_LIVE_PASSWORD", "")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -48,7 +48,7 @@ def fetch(method, path, body=None, headers=None):
             e.close()
 
 
-@unittest.skipUnless(BASE and LIVE_PASSWORD, "set BRIDGE_LIVE_URL and BRIDGE_LIVE_PASSWORD to run")
+@unittest.skipUnless(BASE and LIVE_PASSWORD, "set WALKIE_LIVE_URL and WALKIE_LIVE_PASSWORD to run")
 class LiveServer(unittest.TestCase):
     token = None
 
