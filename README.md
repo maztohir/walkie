@@ -70,6 +70,77 @@ sudo -iu alice claude
 
 Finish the login, then type `/exit`. Put your projects in `~alice/Projects/`, one folder each.
 
+## Bring your work context to the VPS
+
+Walkie works best when Claude Code on the VPS knows your work as well as Claude Code on your laptop
+does. On a fresh VPS it doesn't: no repos, no CLAUDE.md files, no memory, no past sessions. It's like
+handing your task to a new colleague on their first day. So before you rely on it, copy three things
+from your laptop:
+
+- **Your repos**, with their `CLAUDE.md` files.
+- **Your Claude Code folder, `~/.claude`**: your global `CLAUDE.md`, settings, skills, agents and
+  commands, plus each project's memory and session history (in `~/.claude/projects/`).
+- **Anything else your projects need to run**, such as `.env` files, if you're fine with having them
+  on the server.
+
+### Use the same paths as your laptop
+
+Claude Code keeps each project's memory and sessions in a folder named after the project's full path,
+for example `~/.claude/projects/-Users-alice-Projects-my-app/`. If the project lives at
+`/Users/alice/Projects/my-app` on your Mac but at `/home/alice/Projects/my-app` on the VPS, Claude Code
+on the VPS won't find that memory, and you can't resume your laptop sessions there.
+
+The simple fix is to give the VPS user the same home folder as your laptop when you create it:
+
+```sh
+sudo mkdir -p /Users
+sudo adduser --home /Users/alice alice
+```
+
+Then run the installer with `--user alice`, and every path matches. If your user already exists with
+`/home/alice`, you can instead rename the project folders after you copy them, for example
+`-Users-alice-Projects-my-app` to `-home-alice-Projects-my-app`.
+
+### Copy your repos
+
+Git is the cleanest way. On the VPS, as your user:
+
+```sh
+mkdir -p ~/Projects && cd ~/Projects
+git clone git@github.com:alice/my-app.git
+```
+
+Your committed `CLAUDE.md` files come along. For work you haven't committed yet, or for `.env` files
+that aren't in git, rsync the folder from your laptop instead:
+
+```sh
+rsync -av --exclude node_modules --exclude .venv ~/Projects/my-app/ alice@your-vps:~/Projects/my-app/
+```
+
+### Copy `~/.claude`
+
+From your laptop:
+
+```sh
+rsync -av --exclude .credentials.json ~/.claude/ alice@your-vps:~/.claude/
+```
+
+This leaves your login behind on purpose: log in to Claude Code on the VPS on its own
+(`sudo -iu alice claude`), so each machine has its own credentials. After the copy, open
+`~/.claude/settings.json` on the VPS and check for anything that only works on your laptop, such as
+hooks that call macOS tools or paths to apps that aren't on the server.
+
+### Keep them in sync
+
+There's no live sync, so copy again when it matters: before you leave your desk, run the same rsync
+commands to the VPS, and when you're back, run them the other way (swap the two paths) to bring the
+VPS's memory and sessions home. For code, just commit and push on one side and pull on the other.
+
+Try not to change the same file on both machines between two syncs, because only one of the two
+changes can survive. Adding `-u` to rsync (`rsync -avu …`) helps: it skips any file that is newer on
+the other side, instead of overwriting it. The commands above don't use `--delete`, so a sync never
+removes files on the other side.
+
 ## Connect from claude.ai (web)
 
 1. Open [claude.ai](https://claude.ai) and go to **Settings → Connectors**.
